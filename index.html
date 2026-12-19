@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridGuard — Live Circuit Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #162232;
+      --panel-border: #25364a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --warn: #f59e0b;
+      --ok: #10b981;
+      --btn-blue: #0ea5e9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 32px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .header {
+      max-width: 1320px;
+      margin: 0 auto 22px;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 32px;
+      font-weight: 700;
+      color: #60a5fa;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .grid {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .appliances-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .appliance-card {
+      background: #0f1b2b;
+      border: 1px solid #26384e;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .appliance-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .appliance-name {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .appliance-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .rules-box {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--panel-border);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .incidents-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .incident {
+      background: #0f1b2b;
+      border: 1px solid #26384e;
+      border-left: 4px solid var(--warn);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .incident.approved { border-left-color: #38bdf8; }
+    .incident.auto_executed { border-left-color: var(--ok); }
+    .incident-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge.PENDING { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge.APPROVED { background: rgba(14, 165, 233, 0.2); color: #38bdf8; }
+    .badge.AUTO_EXECUTED { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .badge.ACTIVE { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .badge.PAUSED { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge.STANDBY { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .meta { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-once { background: var(--btn-blue); color: #06131f; }
+    .btn-always { background: var(--ok); color: #041b13; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 class="title">⚡ GridGuard</h1>
+    <div class="subtitle">Autonomous Winter Electrical Overload &amp; Grid-Safety Autopilot · Live AWS Feed (5,000 W MCB Limit)</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Live Circuit Load (W)</h2>
+      <canvas id="loadChart" height="195"></canvas>
+
+      <div class="appliances-grid" id="appliances"></div>
+
+      <div class="rules-box">
+        <h2>Learned Auto-Approve Rules</h2>
+        <div id="rules" class="meta">No auto-approve rules saved yet.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Incidents &amp; Dry-Run Remediation</h2>
+      <div id="incidents" class="incidents-list">
+        <span class="meta">Loading incidents...</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = "https://g81o6z4l9k.execute-api.ap-south-1.amazonaws.com";
+
+    const APPLIANCES = [
+      { id: "geyser_bath", label: "Geyser (Bath)", ratedW: 2000, actionId: "PAUSE_GEYSER_12M", defaultState: "STANDBY" },
+      { id: "room_heater", label: "Room Heater", ratedW: 1500, actionId: "PAUSE_HEATER_10M", defaultState: "ACTIVE" },
+      { id: "microwave", label: "Microwave", ratedW: 1200, actionId: "PAUSE_MICROWAVE_5M", defaultState: "STANDBY" },
+      { id: "iron", label: "Steam Iron", ratedW: 1400, actionId: "PAUSE_IRON_5M", defaultState: "STANDBY" }
+    ];
+
+    const chart = new Chart(document.getElementById("loadChart"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [{
+          label: "Circuit Watts",
+          data: [],
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56, 189, 248, 0.22)",
+          fill: true,
+          tension: 0.25,
+          pointRadius: 3
+        }]
+      },
+      options: {
+        animation: false,
+        scales: {
+          y: { min: 0, max: 7500, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } },
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 }, grid: { color: "rgba(148,163,184,0.08)" } }
+        },
+        plugins: {
+          legend: { labels: { color: "#e2e8f0" } },
+          annotation: {
+            annotations: {
+              mcbLimit: {
+                type: "line",
+                yMin: 5000,
+                yMax: 5000,
+                borderColor: "#f87171",
+                borderWidth: 2,
+                borderDash: [6, 6],
+                label: {
+                  display: true,
+                  content: "MCB Limit (5000 W)",
+                  color: "#fca5a5",
+                  backgroundColor: "rgba(15,23,42,0.85)",
+                  position: "end"
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    function renderAppliances(incidents, rules) {
+      const autoActionIds = new Set(
+        (rules || []).filter(r => r.auto_approve).map(r => r.action_id)
+      );
+      const latestInc = (incidents || [])[0];
+      const container = document.getElementById("appliances");
+
+      container.innerHTML = APPLIANCES.map(app => {
+        let status = app.defaultState;
+        let note = `Rated ~${app.ratedW} W`;
+
+        if (latestInc && latestInc.proposed_action === app.actionId) {
+          if (latestInc.status === "AUTO_EXECUTED" || latestInc.status === "APPROVED") {
+            status = "PAUSED";
+            note = `Dry-run paused (${latestInc.dry_run_delta_w || -2000} W)`;
+          } else if (latestInc.status === "PENDING") {
+            status = "ACTIVE";
+            note = "Spike candidate · awaiting approval";
+          }
+        } else if (autoActionIds.has(app.actionId)) {
+          note = `Rated ~${app.ratedW} W · Auto-rule armed`;
+        }
+
+        return `
+          <div class="appliance-card">
+            <div class="appliance-top">
+              <span class="appliance-name">${app.label}</span>
+              <span class="badge ${status}">${status}</span>
+            </div>
+            <div class="appliance-meta">${note}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function approve(incidentId, actionId, alwaysAllow) {
+      await fetch(`${API}/incidents/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ incident_id: incidentId, action_id: actionId, always_allow: alwaysAllow })
+      });
+      await refresh();
+    }
+
+    async function refresh() {
+      try {
+        const [tRes, iRes] = await Promise.all([
+          fetch(`${API}/telemetry`).then(r => r.json()),
+          fetch(`${API}/incidents`).then(r => r.json())
+        ]);
+
+        const readings = tRes.readings || [];
+        chart.data.labels = readings.map(r => new Date((r.ts || 0) * 1000).toLocaleTimeString());
+        chart.data.datasets[0].data = readings.map(r => r.watts);
+        chart.update();
+
+        const rules = iRes.rules || [];
+        const rulesEl = document.getElementById("rules");
+        if (rules.length) {
+          rulesEl.innerHTML = rules
+            .map(r => `<span class="pill">✓ ${r.action_id} (${r.auto_approve ? "auto-execute" : "manual"})</span>`)
+            .join(" ");
+        } else {
+          rulesEl.textContent = "No auto-approve rules saved yet.";
+        }
+
+        const incidents = iRes.incidents || [];
+        renderAppliances(incidents, rules);
+
+        const incEl = document.getElementById("incidents");
+        if (!incidents.length) {
+          incEl.innerHTML = `<span class="meta">No incidents recorded yet.</span>`;
+          return;
+        }
+
+        incEl.innerHTML = incidents.map(inc => {
+          const status = inc.status || "PENDING";
+          const cssClass = status.toLowerCase();
+          const showButtons = status === "PENDING";
+          return `
+            <div class="incident ${cssClass}">
+              <div class="incident-head">
+                <strong>${inc.proposed_action || "REMEDIATION"}</strong>
+                <span class="badge ${status}">${status}</span>
+              </div>
+              <div class="meta">Dry-Run: ${inc.total_watts} W → ${inc.predicted_watts} W</div>
+              <div class="meta">${inc.explanation || ""}</div>
+              ${showButtons ? `
+                <div class="actions">
+                  <button class="btn-once" onclick="approve('${inc.incident_id}', '${inc.proposed_action}', false)">Approve Once</button>
+                  <button class="btn-always" onclick="approve('${inc.incident_id}', '${inc.proposed_action}', true)">Always Allow</button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        console.error("Refresh error:", err);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
