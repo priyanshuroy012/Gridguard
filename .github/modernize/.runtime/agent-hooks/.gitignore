@@ -1,40 +1,88 @@
 
+# =====================================
+# GridGuard - Git Ignore
+# =====================================
+
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+credentials
+credentials.json
 
-# Python virtual environment
+# Python virtual environments
 .venv/
 venv/
 env/
 
-# Python cache
+# Python cache files
 __pycache__/
 *.py[cod]
 *.pyo
+*.pyd
 
-# Jupyter
+# Python packaging
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# Jupyter Notebook
 .ipynb_checkpoints/
 
-# IDE
+# IDE settings
 .vscode/
 .idea/
 
-# OS files
+# Operating system files
 .DS_Store
 Thumbs.db
+Desktop.ini
 
 # Logs
 *.log
+logs/
 
-# Node dependencies
+# Node.js dependencies
 node_modules/
 
-# Build outputs
+# Frontend build outputs
+.next/
+.nuxt/
 dist/
-build/
+coverage/
+
+# Testing and cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
 
 # Temporary files
 *.tmp
 *.bak
+*.swp
+
+# AWS local configuration
+.aws-sam/
+.sam/
+cdk.out/
+
+# Terraform state and secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Lambda deployment ZIPs
+lambda-deployment.zip
+deployment-package.zip
+
+# =====================================
+# KEEP THESE PROJECT FILES:
+# iforest.joblib
+# baseline_stats.json
+# requirements.txt
+# README.md
+# =====================================
