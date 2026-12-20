@@ -8,10 +8,10 @@
 | Resource | URL |
 |---|---|
 | **GitHub Repository** | `[ADD_GITHUB_REPOSITORY_URL]` |
-| **Live Dashboard (AWS Amplify)** | `[ADD_AMPLIFY_DASHBOARD_URL]` |
-| **API Gateway Endpoint** | `[ADD_API_GATEWAY_URL]` |
+| **Live Dashboard (AWS Amplify)** | https://index-mrrz71.amplify.app/ |
+| **API Gateway Endpoint** |  https://g81o6z4l9k.execute-api.ap-south-1.amazonaws.com |
 | **Demo Video** | `[ADD_DEMO_VIDEO_URL]` |
-| **Project Documentation** | `[ADD_PROJECT_DOCUMENTATION_URL]` |
+| **Project Documentation** | https://docs.google.com/document/d/1N17zTTzrQfrYPc6EzytygHPy_p6hNQ463_p7B9Y0Jg8/edit?usp=sharing |
 
 ---
 
